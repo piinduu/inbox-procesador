@@ -1,0 +1,13 @@
+# Maven
+target/
+
+# Salida temporal del clasificador
+salida.tmp/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
