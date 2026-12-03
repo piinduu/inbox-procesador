@@ -1,6 +1,5 @@
 package clasificador.dominio;
 
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -17,9 +16,8 @@ public record Mrn(String valor) {
     }
 
     public static Optional<Mrn> desde(String texto) {
-        String normalizado = texto.strip().toUpperCase(Locale.ROOT);
-        return FORMATO.matcher(normalizado).matches()
-                ? Optional.of(new Mrn(normalizado))
+        return FORMATO.matcher(texto).matches()
+                ? Optional.of(new Mrn(texto))
                 : Optional.empty();
     }
 

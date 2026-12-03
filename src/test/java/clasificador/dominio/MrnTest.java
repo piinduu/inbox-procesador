@@ -17,11 +17,6 @@ class MrnTest {
         assertEquals(Optional.of(new Mrn("26ES0ZW5Y7YWB6HHBX")), Mrn.desde("26ES0ZW5Y7YWB6HHBX"));
     }
 
-    @Test
-    void normalizaMayusculasYEspacios() {
-        assertEquals(Optional.of(new Mrn("26ES0ZW5Y7YWB6HHBX")), Mrn.desde(" 26es0zw5y7ywb6hhbx "));
-    }
-
     @ParameterizedTest(name = "{1}: \"{0}\"")
     @CsvSource({
             "26ESA70XSGJHX8HA9WZ, 19 caracteres",
@@ -29,6 +24,8 @@ class MrnTest {
             "26ESHGDB-XVL72JJAP, con guion",
             "A6ES0ZW5Y7YWB6HHBX, año sin dos dígitos",
             "26120ZW5Y7YWB6HHBX, país sin dos letras",
+            "26es0zw5y7ywb6hhbx, en minúsculas",
+            "' 26ES0ZW5Y7YWB6HHBX ', con espacios",
             "'', vacío"
     })
     void rechazaMrnConFormatoNoValido(String texto, String motivo) {

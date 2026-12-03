@@ -1,7 +1,6 @@
 package clasificador.dominio;
 
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
 
 public enum TipoDocumento {
@@ -12,9 +11,8 @@ public enum TipoDocumento {
     CERTORIGEN;
 
     public static Optional<TipoDocumento> desde(String texto) {
-        String normalizado = texto.strip().toUpperCase(Locale.ROOT);
         return Arrays.stream(values())
-                .filter(tipo -> tipo.name().equals(normalizado))
+                .filter(tipo -> tipo.name().equals(texto))
                 .findFirst();
     }
 }
