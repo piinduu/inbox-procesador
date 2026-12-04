@@ -43,6 +43,7 @@ public final class ProcesadorExpedientes {
             List<Documento> sinCopias = descartarCopias(coherentes, incidencias);
             List<Documento> archivables = resolverVersiones(sinCopias, incidencias);
             if (!archivables.isEmpty()) {
+                avisarFechasDeOtroAnio(archivables, incidencias);
                 expedientes.add(crearExpediente(archivables));
             }
         }
@@ -123,6 +124,15 @@ public final class ProcesadorExpedientes {
             }
         }
         return resueltos;
+    }
+
+    private static void avisarFechasDeOtroAnio(List<Documento> documentos, List<Incidencia> incidencias) {
+        for (Documento documento : documentos) {
+            if (documento.fecha().getYear() != documento.mrn().anio()) {
+                incidencias.add(new Incidencia(documento.fichero(), Decision.ARCHIVADO,
+                        "fecha " + documento.fecha() + " de un año distinto al del MRN: " + documento.mrn().anio()));
+            }
+        }
     }
 
     private static Expediente crearExpediente(List<Documento> documentos) {

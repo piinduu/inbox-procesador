@@ -195,6 +195,38 @@ class ProcesadorExpedientesTest {
     }
 
     @Test
+    void archivaConAvisoElDocumentoConFechaDeOtroAnioQueElMrn() {
+        Documento transporte = new Documento("TRANSPORTE_26ES26FUALY9PLRV38_20270115_55464039E.txt",
+                TipoDocumento.TRANSPORTE, new Mrn("26ES26FUALY9PLRV38"), new Nif("55464039E"),
+                "Vinos Rioja Export SA", LocalDate.of(2027, 1, 15), "", "contenido del transporte");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(transporte));
+
+        assertEquals(List.of(transporte), clasificacion.expedientes().get(0).documentos());
+        assertEquals(
+                List.of(new Incidencia("TRANSPORTE_26ES26FUALY9PLRV38_20270115_55464039E.txt", Decision.ARCHIVADO,
+                        "fecha 2027-01-15 de un año distinto al del MRN: 2026")),
+                clasificacion.incidencias());
+    }
+
+    @Test
+    void soloAvisaDeLaFechaEnLosDocumentosQueSeArchivan() {
+        Documento original = new Documento("transporte.txt", TipoDocumento.TRANSPORTE,
+                new Mrn("26ES26FUALY9PLRV38"), new Nif("55464039E"), "Vinos Rioja Export SA",
+                LocalDate.of(2027, 1, 15), "", "contenido del transporte");
+        Documento copia = copia(original, "transporte_copia.txt");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, copia));
+
+        assertEquals(
+                List.of(new Incidencia("transporte.txt", Decision.ARCHIVADO,
+                                "fecha 2027-01-15 de un año distinto al del MRN: 2026"),
+                        new Incidencia("transporte_copia.txt", Decision.DESCARTADO,
+                                "copia idéntica de transporte.txt")),
+                clasificacion.incidencias());
+    }
+
+    @Test
     void conservaLasIncidenciasDeLecturaOrdenadasPorFichero() {
         Incidencia vacio = new Incidencia("vacio.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
         Incidencia notas = new Incidencia("notas_reunion.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
