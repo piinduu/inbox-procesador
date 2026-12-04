@@ -5,6 +5,7 @@ import clasificador.dominio.Expediente;
 import clasificador.proceso.Clasificacion;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -35,6 +36,7 @@ public final class EscritorSalida {
         for (Expediente expediente : clasificacion.expedientes()) {
             archivar(expediente, inbox, temporal.resolve("archivo"));
         }
+        Files.writeString(temporal.resolve("informe.md"), Informe.generar(clasificacion), StandardCharsets.UTF_8);
 
         borrar(destino);
         Files.move(temporal, destino);
