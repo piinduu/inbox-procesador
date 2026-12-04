@@ -61,12 +61,13 @@ Informe generado con el `inbox/` de este repositorio: [salida/informe.md](salida
 
 - Se clasifica por el contenido, porque los nombres de fichero no son fiables.
 - Un fichero sin los campos obligatorios no es un documento y se descarta.
-- Un tipo desconocido, un MRN mal formado o un NIF con letra incorrecta van a revisión manual.
+- Van a revisión manual: tipo desconocido, MRN mal formado, NIF no válido y fecha inexistente.
 - El cliente se identifica por su NIF; el nombre solo se muestra en el informe.
 - Si los NIF de un expediente no coinciden, manda el del DUA.
 - Un expediente está completo con DUA, FACTURA y PACKING.
 - Las copias idénticas se descartan y una rectificación sustituye a su original.
-- Una fecha de otro año que el MRN se archiva con un aviso.
+- Dos versiones distintas de un documento sin una rectificación clara van a revisión manual.
+- Una fecha de un año distinto al del MRN se archiva con un aviso.
 - Cada incidencia acaba en *Archivado*, *Revisión manual* o *Descartado*.
 - La salida se regenera entera y solo se borra si la creó el clasificador.
 - El resultado es idéntico en cualquier sistema y en cada ejecución.
@@ -77,6 +78,6 @@ Informe generado con el `inbox/` de este repositorio: [salida/informe.md](salida
 
 - Solo se admiten NIF con formato DNI, como en los datos de ejemplo.
 - No se valida el dígito de control del MRN.
-- Se detectan fechas inexistentes o de otro año que el MRN, pero no una fecha posible y equivocada.
+- Se detectan fechas inexistentes o de otro año, pero no una fecha posible y equivocada.
 - Las subcarpetas del inbox no se recorren: se reportan como descartadas.
 - No se admiten dos ejecuciones a la vez.
