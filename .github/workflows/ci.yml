@@ -24,3 +24,7 @@ jobs:
           cache: maven
       - name: Compilar y ejecutar los tests
         run: ./mvnw -B verify
+      - name: Comprobar que la salida generada coincide con la versionada
+        run: |
+          java -jar target/clasificador.jar
+          git diff --exit-code salida/
