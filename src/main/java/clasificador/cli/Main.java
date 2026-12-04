@@ -7,6 +7,7 @@ import clasificador.salida.EscritorSalida;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -61,6 +62,9 @@ public final class Main {
             return 1;
         } catch (IOException e) {
             err.println("error de E/S: " + e);
+            return 2;
+        } catch (UncheckedIOException e) {
+            err.println("error de E/S: " + e.getCause());
             return 2;
         }
     }
