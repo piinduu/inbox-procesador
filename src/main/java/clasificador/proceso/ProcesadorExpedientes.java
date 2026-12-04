@@ -67,7 +67,7 @@ public final class ProcesadorExpedientes {
         if (nifsDua.size() != 1) {
             for (Documento documento : documentos) {
                 incidencias.add(revision(documento,
-                        "NIF distintos en el expediente y sin un DUA que indique el cliente"));
+                        "NIF distintos en el expediente y sin un único DUA que indique el cliente"));
             }
             return List.of();
         }
@@ -102,25 +102,28 @@ public final class ProcesadorExpedientes {
     }
 
     private static List<Documento> resolverVersiones(List<Documento> documentos, List<Incidencia> incidencias) {
+        Map<TipoDocumento, List<Documento>> porTipo = documentos.stream()
+                .collect(Collectors.groupingBy(Documento::tipo, TreeMap::new, Collectors.toList()));
+
         List<Documento> resueltos = new ArrayList<>();
-        for (Documento documento : documentos) {
-            List<Documento> versiones = documentos.stream()
-                    .filter(otro -> otro.tipo() == documento.tipo())
-                    .toList();
-            List<Documento> rectificaciones = versiones.stream()
-                    .filter(version -> version.nota().toUpperCase(Locale.ROOT).startsWith("RECTIFICACION"))
-                    .toList();
+        for (List<Documento> versiones : porTipo.values()) {
+            Map<Boolean, List<Documento>> porNota = versiones.stream()
+                    .collect(Collectors.partitioningBy(
+                            version -> version.nota().toUpperCase(Locale.ROOT).startsWith("RECTIFICACION")));
+            List<Documento> rectificaciones = porNota.get(true);
+            List<Documento> originales = porNota.get(false);
 
             if (versiones.size() == 1) {
-                resueltos.add(documento);
-            } else if (rectificaciones.size() != 1) {
-                incidencias.add(revision(documento,
-                        "versiones distintas de " + documento.tipo() + " sin una única rectificación"));
-            } else if (rectificaciones.get(0).equals(documento)) {
-                resueltos.add(documento);
-            } else {
-                incidencias.add(new Incidencia(documento.fichero(), Decision.DESCARTADO,
+                resueltos.add(versiones.get(0));
+            } else if (originales.size() == 1 && rectificaciones.size() == 1) {
+                resueltos.add(rectificaciones.get(0));
+                incidencias.add(new Incidencia(originales.get(0).fichero(), Decision.DESCARTADO,
                         "sustituido por la rectificación " + rectificaciones.get(0).fichero()));
+            } else {
+                for (Documento version : versiones) {
+                    incidencias.add(revision(version, "versiones distintas de " + version.tipo()
+                            + " que no son un original y su rectificación"));
+                }
             }
         }
         return resueltos;

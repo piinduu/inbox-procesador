@@ -85,7 +85,7 @@ class ProcesadorExpedientesTest {
 
         assertEquals(
                 List.of(new Expediente(new Nif("50693756P"), "Cliente 50693756P", new Mrn("26ESDX26CENWCZ1R5N"),
-                        List.of(certorigen, dua))),
+                        List.of(dua, certorigen))),
                 clasificacion.expedientes());
         assertEquals(
                 List.of(new Incidencia("CERTORIGEN_26ES13YWB77MXATXKP_20260615_75502037Y.txt",
@@ -101,7 +101,7 @@ class ProcesadorExpedientesTest {
 
         Clasificacion clasificacion = ProcesadorExpedientes.procesar(resultados);
 
-        String motivo = "NIF distintos en el expediente y sin un DUA que indique el cliente";
+        String motivo = "NIF distintos en el expediente y sin un único DUA que indique el cliente";
         assertEquals(List.of(), clasificacion.expedientes());
         assertEquals(
                 List.of(new Incidencia("factura.txt", Decision.REVISION_MANUAL, motivo),
@@ -155,6 +155,24 @@ class ProcesadorExpedientesTest {
     }
 
     @Test
+    void descartaLaCopiaYElOriginalSustituidoPorLaRectificacion() {
+        Documento original = documento("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt",
+                TipoDocumento.DUA, "26ES1XMXPFFDZN97KD", "12898185S");
+        Documento copia = copia(original, "DUA_26ES1XMXPFFDZN97KD_20260521_12898185S_copia.txt");
+        Documento rectificado = rectificacion(original, "DUA_26ES1XMXPFFDZN97KD_20260521_12898185S (1).txt");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, copia, rectificado));
+
+        assertEquals(List.of(rectificado), clasificacion.expedientes().get(0).documentos());
+        assertEquals(
+                List.of(new Incidencia("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt", Decision.DESCARTADO,
+                                "sustituido por la rectificación DUA_26ES1XMXPFFDZN97KD_20260521_12898185S (1).txt"),
+                        new Incidencia("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S_copia.txt", Decision.DESCARTADO,
+                                "copia idéntica de DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt")),
+                clasificacion.incidencias());
+    }
+
+    @Test
     void reconoceLaRectificacionSinDistinguirMayusculas() {
         Documento original = documento("factura.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
         Documento rectificado = new Documento("factura (1).txt", original.tipo(), original.mrn(), original.nif(),
@@ -173,12 +191,25 @@ class ProcesadorExpedientesTest {
 
         Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(dua, facturaA, facturaB));
 
-        String motivo = "versiones distintas de FACTURA sin una única rectificación";
+        String motivo = "versiones distintas de FACTURA que no son un original y su rectificación";
         assertEquals(List.of(dua), clasificacion.expedientes().get(0).documentos());
         assertEquals(
                 List.of(new Incidencia("factura_a.txt", Decision.REVISION_MANUAL, motivo),
                         new Incidencia("factura_b.txt", Decision.REVISION_MANUAL, motivo)),
                 clasificacion.incidencias());
+    }
+
+    @Test
+    void mandaARevisionVariosOriginalesConUnaSolaRectificacion() {
+        Documento originalA = documento("factura_a.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
+        Documento originalB = documento("factura_b.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
+        Documento rectificada = rectificacion(originalA, "factura_c.txt");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(originalA, originalB, rectificada));
+
+        assertEquals(List.of(), clasificacion.expedientes());
+        assertEquals(List.of("factura_a.txt", "factura_b.txt", "factura_c.txt"),
+                clasificacion.incidencias().stream().map(Incidencia::fichero).toList());
     }
 
     @Test
