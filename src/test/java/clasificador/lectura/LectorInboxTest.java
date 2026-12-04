@@ -66,7 +66,7 @@ class LectorInboxTest {
         Files.write(inbox.resolve("binario.dat"), new byte[] {'T', 'I', 'P', 'O', (byte) 0xFF});
 
         assertEquals(
-                List.of(new Incidencia("binario.dat", Decision.DESCARTADO, "no es texto UTF-8 válido")),
+                List.of(new Incidencia("binario.dat", Decision.DESCARTADO, "no se puede leer como texto UTF-8")),
                 LectorInbox.leer(inbox));
     }
 }

@@ -5,7 +5,6 @@ import clasificador.dominio.Incidencia;
 import clasificador.dominio.Resultado;
 
 import java.io.IOException;
-import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -32,15 +31,15 @@ public final class LectorInbox {
         return resultados;
     }
 
-    private static Resultado leerFichero(Path fichero) throws IOException {
+    private static Resultado leerFichero(Path fichero) {
         String nombre = fichero.getFileName().toString();
         if (Files.isDirectory(fichero)) {
             return new Incidencia(nombre, Decision.DESCARTADO, "es un subdirectorio");
         }
         try {
             return ValidadorDocumento.validar(nombre, Files.readString(fichero, StandardCharsets.UTF_8));
-        } catch (CharacterCodingException e) {
-            return new Incidencia(nombre, Decision.DESCARTADO, "no es texto UTF-8 válido");
+        } catch (IOException e) {
+            return new Incidencia(nombre, Decision.DESCARTADO, "no se puede leer como texto UTF-8");
         }
     }
 }
