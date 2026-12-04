@@ -19,8 +19,15 @@ public final class EscritorSalida {
     }
 
     public static void escribir(Clasificacion clasificacion, Path inbox, Path salida) throws IOException {
+        Path origen = inbox.toAbsolutePath().normalize();
         Path destino = salida.toAbsolutePath().normalize();
         Path temporal = destino.resolveSibling(destino.getFileName() + ".tmp");
+        if (destino.startsWith(origen) || origen.startsWith(destino)) {
+            throw new IllegalArgumentException(
+                    "la salida y el inbox no pueden coincidir ni estar uno dentro del otro: " + destino);
+        }
+        comprobarQueEsDelClasificador(destino);
+        comprobarQueEsDelClasificador(temporal);
 
         borrar(temporal);
         Files.createDirectories(temporal);
@@ -31,6 +38,19 @@ public final class EscritorSalida {
 
         borrar(destino);
         Files.move(temporal, destino);
+    }
+
+    private static void comprobarQueEsDelClasificador(Path directorio) throws IOException {
+        if (Files.exists(directorio) && !Files.exists(directorio.resolve(MARCADOR)) && !estaVacio(directorio)) {
+            throw new IllegalArgumentException(
+                    "el directorio no está vacío y no lo ha generado el clasificador: " + directorio);
+        }
+    }
+
+    private static boolean estaVacio(Path directorio) throws IOException {
+        try (Stream<Path> contenido = Files.list(directorio)) {
+            return contenido.findAny().isEmpty();
+        }
     }
 
     private static void archivar(Expediente expediente, Path inbox, Path archivo) throws IOException {

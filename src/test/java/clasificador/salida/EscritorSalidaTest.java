@@ -3,6 +3,8 @@ package clasificador.salida;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import clasificador.dominio.Decision;
 import clasificador.dominio.Documento;
@@ -88,6 +90,82 @@ class EscritorSalidaTest {
                 Set.of(".clasificador", "archivo/46490500W/26ESY3834NB29S6VN4/DUA.txt"),
                 ficheros(salida).keySet());
         assertFalse(Files.exists(directorio.resolve("salida.tmp")));
+    }
+
+    @Test
+    void borraElSalidaTmpQueDejoUnaEjecucionInterrumpida() throws IOException {
+        Path temporal = Files.createDirectories(directorio.resolve("salida.tmp/archivo/46490500W"));
+        Files.createFile(directorio.resolve("salida.tmp/.clasificador"));
+        Files.writeString(temporal.resolve("DUA.txt"), "a medias", StandardCharsets.UTF_8);
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+
+        EscritorSalida.escribir(clasificacion(dua), inbox, salida);
+
+        assertEquals(
+                Set.of(".clasificador", "archivo/50693756P/26ESDX26CENWCZ1R5N/DUA.txt"),
+                ficheros(salida).keySet());
+        assertFalse(Files.exists(directorio.resolve("salida.tmp")));
+    }
+
+    @Test
+    void aceptaUnaSalidaVaciaSinMarcador() throws IOException {
+        Files.createDirectory(salida);
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+
+        EscritorSalida.escribir(clasificacion(dua), inbox, salida);
+
+        assertTrue(Files.exists(salida.resolve("archivo/50693756P/26ESDX26CENWCZ1R5N/DUA.txt")));
+    }
+
+    @Test
+    void abortaSinTocarNadaSiLaSalidaTieneFicherosYNoTieneMarcador() throws IOException {
+        Path ajeno = Files.createDirectories(salida).resolve("importante.txt");
+        Files.writeString(ajeno, "no es del clasificador", StandardCharsets.UTF_8);
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> EscritorSalida.escribir(clasificacion(dua), inbox, salida));
+
+        assertEquals(Set.of("importante.txt"), ficheros(salida).keySet());
+        assertFalse(Files.exists(directorio.resolve("salida.tmp")));
+    }
+
+    @Test
+    void abortaSinTocarNadaSiElSalidaTmpTieneFicherosYNoTieneMarcador() throws IOException {
+        Path ajeno = Files.createDirectories(directorio.resolve("salida.tmp")).resolve("importante.txt");
+        Files.writeString(ajeno, "no es del clasificador", StandardCharsets.UTF_8);
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> EscritorSalida.escribir(clasificacion(dua), inbox, salida));
+
+        assertTrue(Files.exists(ajeno));
+        assertFalse(Files.exists(salida));
+    }
+
+    @Test
+    void abortaSiLaSalidaEstaDentroDelInbox() throws IOException {
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> EscritorSalida.escribir(clasificacion(dua), inbox, inbox.resolve("salida")));
+
+        assertEquals(Set.of("dua.txt"), ficheros(inbox).keySet());
+    }
+
+    @Test
+    void abortaSinTocarNadaSiElInboxEstaDentroDeLaSalida() throws IOException {
+        Files.createDirectories(salida);
+        Files.createFile(salida.resolve(".clasificador"));
+        Path inboxDentro = Files.createDirectory(salida.resolve("inbox"));
+        Files.writeString(inboxDentro.resolve("dua.txt"), "TIPO: DUA", StandardCharsets.UTF_8);
+        Documento dua = new Documento("dua.txt", TipoDocumento.DUA, new Mrn("26ESDX26CENWCZ1R5N"),
+                new Nif("50693756P"), "Cliente", LocalDate.of(2026, 1, 15), "", "TIPO: DUA");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> EscritorSalida.escribir(clasificacion(dua), inboxDentro, salida));
+
+        assertEquals(Set.of(".clasificador", "inbox/dua.txt"), ficheros(salida).keySet());
     }
 
     @Test
