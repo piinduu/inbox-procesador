@@ -62,7 +62,19 @@ class EscritorSalidaTest {
     }
 
     @Test
-    void escribeSoloElMarcadorYLosDocumentosDeLosExpedientes() throws IOException {
+    void escribeElInformeEnUtf8() throws IOException {
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+        Clasificacion clasificacion = clasificacion(dua);
+
+        EscritorSalida.escribir(clasificacion, inbox, salida);
+
+        assertArrayEquals(
+                Informe.generar(clasificacion).getBytes(StandardCharsets.UTF_8),
+                Files.readAllBytes(salida.resolve("informe.md")));
+    }
+
+    @Test
+    void escribeSoloElMarcadorElInformeYLosDocumentosDeLosExpedientes() throws IOException {
         Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
         Documento factura = documentoEnInbox("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P");
         Files.writeString(inbox.resolve("notas.txt"), "sin campos", StandardCharsets.UTF_8);
@@ -73,7 +85,7 @@ class EscritorSalidaTest {
         EscritorSalida.escribir(clasificacion, inbox, salida);
 
         assertEquals(
-                Set.of(".clasificador",
+                Set.of(".clasificador", "informe.md",
                         "archivo/50693756P/26ESDX26CENWCZ1R5N/DUA.txt",
                         "archivo/50693756P/26ESDX26CENWCZ1R5N/FACTURA.txt"),
                 ficheros(salida).keySet());
@@ -88,7 +100,7 @@ class EscritorSalidaTest {
         EscritorSalida.escribir(clasificacion(nuevo), inbox, salida);
 
         assertEquals(
-                Set.of(".clasificador", "archivo/46490500W/26ESY3834NB29S6VN4/DUA.txt"),
+                Set.of(".clasificador", "informe.md", "archivo/46490500W/26ESY3834NB29S6VN4/DUA.txt"),
                 ficheros(salida).keySet());
         assertFalse(Files.exists(directorio.resolve("salida.tmp")));
     }
@@ -118,7 +130,7 @@ class EscritorSalidaTest {
         EscritorSalida.escribir(clasificacion(dua), inbox, salida);
 
         assertEquals(
-                Set.of(".clasificador", "archivo/50693756P/26ESDX26CENWCZ1R5N/DUA.txt"),
+                Set.of(".clasificador", "informe.md", "archivo/50693756P/26ESDX26CENWCZ1R5N/DUA.txt"),
                 ficheros(salida).keySet());
         assertFalse(Files.exists(directorio.resolve("salida.tmp")));
     }
