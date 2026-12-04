@@ -20,6 +20,7 @@ import clasificador.proceso.ProcesadorExpedientes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.HexFormat;
@@ -90,6 +91,21 @@ class EscritorSalidaTest {
                 Set.of(".clasificador", "archivo/46490500W/26ESY3834NB29S6VN4/DUA.txt"),
                 ficheros(salida).keySet());
         assertFalse(Files.exists(directorio.resolve("salida.tmp")));
+    }
+
+    @Test
+    void conservaLaSalidaAnteriorSiLaEscrituraFallaAMitad() throws IOException {
+        Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+        EscritorSalida.escribir(clasificacion(dua), inbox, salida);
+        Map<String, String> anterior = ficheros(salida);
+        Documento borrada = documentoEnInbox("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P");
+        Files.delete(inbox.resolve("factura.txt"));
+        Clasificacion conFicheroBorrado = new Clasificacion(List.of(expediente(dua, borrada)), List.of());
+
+        assertThrows(NoSuchFileException.class,
+                () -> EscritorSalida.escribir(conFicheroBorrado, inbox, salida));
+
+        assertEquals(anterior, ficheros(salida));
     }
 
     @Test
