@@ -140,6 +140,61 @@ class ProcesadorExpedientesTest {
     }
 
     @Test
+    void archivaLaRectificacionYDescartaElOriginal() {
+        Documento original = documento("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt",
+                TipoDocumento.DUA, "26ES1XMXPFFDZN97KD", "12898185S");
+        Documento rectificado = rectificacion(original, "DUA_26ES1XMXPFFDZN97KD_20260521_12898185S (1).txt");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, rectificado));
+
+        assertEquals(List.of(rectificado), clasificacion.expedientes().get(0).documentos());
+        assertEquals(
+                List.of(new Incidencia("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt", Decision.DESCARTADO,
+                        "sustituido por la rectificación DUA_26ES1XMXPFFDZN97KD_20260521_12898185S (1).txt")),
+                clasificacion.incidencias());
+    }
+
+    @Test
+    void reconoceLaRectificacionSinDistinguirMayusculas() {
+        Documento original = documento("factura.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
+        Documento rectificado = new Documento("factura (1).txt", original.tipo(), original.mrn(), original.nif(),
+                original.cliente(), original.fecha(), "Rectificacion: bultos corregidos", "otro contenido");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, rectificado));
+
+        assertEquals(List.of(rectificado), clasificacion.expedientes().get(0).documentos());
+    }
+
+    @Test
+    void mandaARevisionLasVersionesDistintasSinRectificacion() {
+        Documento dua = documento("dua.txt", TipoDocumento.DUA, "26ESSD385Y6CJ6F92R", "46490500W");
+        Documento facturaA = documento("factura_a.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
+        Documento facturaB = documento("factura_b.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(dua, facturaA, facturaB));
+
+        String motivo = "versiones distintas de FACTURA sin una única rectificación";
+        assertEquals(List.of(dua), clasificacion.expedientes().get(0).documentos());
+        assertEquals(
+                List.of(new Incidencia("factura_a.txt", Decision.REVISION_MANUAL, motivo),
+                        new Incidencia("factura_b.txt", Decision.REVISION_MANUAL, motivo)),
+                clasificacion.incidencias());
+    }
+
+    @Test
+    void mandaARevisionVariasRectificacionesDelMismoDocumento() {
+        Documento original = documento("factura.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
+        Documento rectificadaA = rectificacion(original, "factura_a.txt");
+        Documento rectificadaB = rectificacion(original, "factura_b.txt");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, rectificadaA, rectificadaB));
+
+        assertEquals(List.of(), clasificacion.expedientes());
+        assertEquals(List.of("factura.txt", "factura_a.txt", "factura_b.txt"),
+                clasificacion.incidencias().stream().map(Incidencia::fichero).toList());
+    }
+
+    @Test
     void conservaLasIncidenciasDeLecturaOrdenadasPorFichero() {
         Incidencia vacio = new Incidencia("vacio.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
         Incidencia notas = new Incidencia("notas_reunion.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
@@ -158,5 +213,10 @@ class ProcesadorExpedientesTest {
     private static Documento copia(Documento original, String fichero) {
         return new Documento(fichero, original.tipo(), original.mrn(), original.nif(), original.cliente(),
                 original.fecha(), original.nota(), original.contenido());
+    }
+
+    private static Documento rectificacion(Documento original, String fichero) {
+        return new Documento(fichero, original.tipo(), original.mrn(), original.nif(), original.cliente(),
+                original.fecha(), "RECTIFICACION: bultos corregidos", "contenido de " + fichero);
     }
 }

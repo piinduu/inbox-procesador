@@ -11,6 +11,7 @@ import clasificador.dominio.TipoDocumento;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -40,8 +41,9 @@ public final class ProcesadorExpedientes {
         for (List<Documento> delMrn : porMrn.values()) {
             List<Documento> coherentes = comprobarNif(delMrn, incidencias);
             List<Documento> sinCopias = descartarCopias(coherentes, incidencias);
-            if (!sinCopias.isEmpty()) {
-                expedientes.add(crearExpediente(sinCopias));
+            List<Documento> archivables = resolverVersiones(sinCopias, incidencias);
+            if (!archivables.isEmpty()) {
+                expedientes.add(crearExpediente(archivables));
             }
         }
 
@@ -96,6 +98,31 @@ public final class ProcesadorExpedientes {
             }
         }
         return unicos;
+    }
+
+    private static List<Documento> resolverVersiones(List<Documento> documentos, List<Incidencia> incidencias) {
+        List<Documento> resueltos = new ArrayList<>();
+        for (Documento documento : documentos) {
+            List<Documento> versiones = documentos.stream()
+                    .filter(otro -> otro.tipo() == documento.tipo())
+                    .toList();
+            List<Documento> rectificaciones = versiones.stream()
+                    .filter(version -> version.nota().toUpperCase(Locale.ROOT).startsWith("RECTIFICACION"))
+                    .toList();
+
+            if (versiones.size() == 1) {
+                resueltos.add(documento);
+            } else if (rectificaciones.size() != 1) {
+                incidencias.add(revision(documento,
+                        "versiones distintas de " + documento.tipo() + " sin una única rectificación"));
+            } else if (rectificaciones.get(0).equals(documento)) {
+                resueltos.add(documento);
+            } else {
+                incidencias.add(new Incidencia(documento.fichero(), Decision.DESCARTADO,
+                        "sustituido por la rectificación " + rectificaciones.get(0).fichero()));
+            }
+        }
+        return resueltos;
     }
 
     private static Expediente crearExpediente(List<Documento> documentos) {
