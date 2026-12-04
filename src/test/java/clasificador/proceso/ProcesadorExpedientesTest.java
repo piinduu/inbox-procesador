@@ -73,6 +73,57 @@ class ProcesadorExpedientesTest {
     }
 
     @Test
+    void mandaARevisionElDocumentoConUnNifDistintoAlDelDua() {
+        Documento ajeno = documento("CERTORIGEN_26ES13YWB77MXATXKP_20260615_75502037Y.txt",
+                TipoDocumento.CERTORIGEN, "26ESDX26CENWCZ1R5N", "75502037Y");
+        Documento certorigen = documento("CERTORIGEN_26ESDX26CENWCZ1R5N_20260507_50693756P.txt",
+                TipoDocumento.CERTORIGEN, "26ESDX26CENWCZ1R5N", "50693756P");
+        Documento dua = documento("DUA_26ESDX26CENWCZ1R5N_20260507_50693756P.txt",
+                TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(ajeno, certorigen, dua));
+
+        assertEquals(
+                List.of(new Expediente(new Nif("50693756P"), "Cliente 50693756P", new Mrn("26ESDX26CENWCZ1R5N"),
+                        List.of(certorigen, dua))),
+                clasificacion.expedientes());
+        assertEquals(
+                List.of(new Incidencia("CERTORIGEN_26ES13YWB77MXATXKP_20260615_75502037Y.txt",
+                        Decision.REVISION_MANUAL, "NIF 75502037Y distinto al del DUA del expediente: 50693756P")),
+                clasificacion.incidencias());
+    }
+
+    @Test
+    void mandaARevisionTodoElExpedienteSiHayNifDistintosYNoHayDua() {
+        List<Resultado> resultados = List.of(
+                documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P"),
+                documento("packing.txt", TipoDocumento.PACKING, "26ESDX26CENWCZ1R5N", "75502037Y"));
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(resultados);
+
+        String motivo = "NIF distintos en el expediente y sin un DUA que indique el cliente";
+        assertEquals(List.of(), clasificacion.expedientes());
+        assertEquals(
+                List.of(new Incidencia("factura.txt", Decision.REVISION_MANUAL, motivo),
+                        new Incidencia("packing.txt", Decision.REVISION_MANUAL, motivo)),
+                clasificacion.incidencias());
+    }
+
+    @Test
+    void mandaARevisionTodoElExpedienteSiLosDuaTienenNifDistintos() {
+        List<Resultado> resultados = List.of(
+                documento("dua_a.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P"),
+                documento("dua_b.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "75502037Y"),
+                documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P"));
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(resultados);
+
+        assertEquals(List.of(), clasificacion.expedientes());
+        assertEquals(List.of("dua_a.txt", "dua_b.txt", "factura.txt"),
+                clasificacion.incidencias().stream().map(Incidencia::fichero).toList());
+    }
+
+    @Test
     void conservaLasIncidenciasDeLecturaOrdenadasPorFichero() {
         Incidencia vacio = new Incidencia("vacio.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
         Incidencia notas = new Incidencia("notas_reunion.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");

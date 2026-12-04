@@ -1,9 +1,12 @@
 package clasificador.proceso;
 
+import clasificador.dominio.Decision;
 import clasificador.dominio.Documento;
 import clasificador.dominio.Expediente;
 import clasificador.dominio.Incidencia;
+import clasificador.dominio.Nif;
 import clasificador.dominio.Resultado;
+import clasificador.dominio.TipoDocumento;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -31,18 +34,57 @@ public final class ProcesadorExpedientes {
                 .collect(Collectors.groupingBy(documento -> documento.mrn().valor(), TreeMap::new,
                         Collectors.toList()));
 
-        List<Expediente> expedientes = porMrn.values().stream()
-                .map(ProcesadorExpedientes::crearExpediente)
-                .sorted(Comparator.comparing((Expediente expediente) -> expediente.nif().valor())
-                        .thenComparing(expediente -> expediente.mrn().valor()))
-                .toList();
+        List<Expediente> expedientes = new ArrayList<>();
+        for (List<Documento> delMrn : porMrn.values()) {
+            List<Documento> coherentes = comprobarNif(delMrn, incidencias);
+            if (!coherentes.isEmpty()) {
+                expedientes.add(crearExpediente(coherentes));
+            }
+        }
 
+        expedientes.sort(Comparator.comparing((Expediente expediente) -> expediente.nif().valor())
+                .thenComparing(expediente -> expediente.mrn().valor()));
         incidencias.sort(Comparator.comparing(Incidencia::fichero));
-        return new Clasificacion(expedientes, List.copyOf(incidencias));
+        return new Clasificacion(List.copyOf(expedientes), List.copyOf(incidencias));
+    }
+
+    private static List<Documento> comprobarNif(List<Documento> documentos, List<Incidencia> incidencias) {
+        if (documentos.stream().map(Documento::nif).distinct().count() == 1) {
+            return documentos;
+        }
+
+        List<Nif> nifsDua = documentos.stream()
+                .filter(documento -> documento.tipo() == TipoDocumento.DUA)
+                .map(Documento::nif)
+                .distinct()
+                .toList();
+        if (nifsDua.size() != 1) {
+            for (Documento documento : documentos) {
+                incidencias.add(revision(documento,
+                        "NIF distintos en el expediente y sin un DUA que indique el cliente"));
+            }
+            return List.of();
+        }
+
+        Nif nifDua = nifsDua.get(0);
+        List<Documento> coherentes = new ArrayList<>();
+        for (Documento documento : documentos) {
+            if (documento.nif().equals(nifDua)) {
+                coherentes.add(documento);
+            } else {
+                incidencias.add(revision(documento, "NIF " + documento.nif().valor()
+                        + " distinto al del DUA del expediente: " + nifDua.valor()));
+            }
+        }
+        return coherentes;
     }
 
     private static Expediente crearExpediente(List<Documento> documentos) {
         Documento primero = documentos.get(0);
         return new Expediente(primero.nif(), primero.cliente(), primero.mrn(), documentos);
+    }
+
+    private static Incidencia revision(Documento documento, String motivo) {
+        return new Incidencia(documento.fichero(), Decision.REVISION_MANUAL, motivo);
     }
 }
