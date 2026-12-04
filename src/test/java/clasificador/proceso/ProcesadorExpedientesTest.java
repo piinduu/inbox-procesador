@@ -124,6 +124,22 @@ class ProcesadorExpedientesTest {
     }
 
     @Test
+    void archivaElPrimeroPorNombreYDescartaLaCopiaIdentica() {
+        Documento original = documento("PACKING_26ESDX26CENWCZ1R5N_20260507_50693756P.txt",
+                TipoDocumento.PACKING, "26ESDX26CENWCZ1R5N", "50693756P");
+        Documento copia = copia(original, "PACKING_26ESDX26CENWCZ1R5N_20260507_50693756P_copia.txt");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(copia, original));
+
+        assertEquals(List.of(original), clasificacion.expedientes().get(0).documentos());
+        assertEquals(
+                List.of(new Incidencia("PACKING_26ESDX26CENWCZ1R5N_20260507_50693756P_copia.txt",
+                        Decision.DESCARTADO,
+                        "copia idéntica de PACKING_26ESDX26CENWCZ1R5N_20260507_50693756P.txt")),
+                clasificacion.incidencias());
+    }
+
+    @Test
     void conservaLasIncidenciasDeLecturaOrdenadasPorFichero() {
         Incidencia vacio = new Incidencia("vacio.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
         Incidencia notas = new Incidencia("notas_reunion.txt", Decision.DESCARTADO, "faltan campos obligatorios: TIPO");
@@ -137,5 +153,10 @@ class ProcesadorExpedientesTest {
     private static Documento documento(String fichero, TipoDocumento tipo, String mrn, String nif) {
         return new Documento(fichero, tipo, new Mrn(mrn), new Nif(nif), "Cliente " + nif,
                 LocalDate.of(2026, 5, 7), "", "contenido de " + fichero);
+    }
+
+    private static Documento copia(Documento original, String fichero) {
+        return new Documento(fichero, original.tipo(), original.mrn(), original.nif(), original.cliente(),
+                original.fecha(), original.nota(), original.contenido());
     }
 }

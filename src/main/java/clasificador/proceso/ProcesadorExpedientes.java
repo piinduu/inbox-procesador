@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
@@ -30,6 +31,7 @@ public final class ProcesadorExpedientes {
             }
         }
 
+        documentos.sort(Comparator.comparing(Documento::fichero));
         Map<String, List<Documento>> porMrn = documentos.stream()
                 .collect(Collectors.groupingBy(documento -> documento.mrn().valor(), TreeMap::new,
                         Collectors.toList()));
@@ -37,8 +39,9 @@ public final class ProcesadorExpedientes {
         List<Expediente> expedientes = new ArrayList<>();
         for (List<Documento> delMrn : porMrn.values()) {
             List<Documento> coherentes = comprobarNif(delMrn, incidencias);
-            if (!coherentes.isEmpty()) {
-                expedientes.add(crearExpediente(coherentes));
+            List<Documento> sinCopias = descartarCopias(coherentes, incidencias);
+            if (!sinCopias.isEmpty()) {
+                expedientes.add(crearExpediente(sinCopias));
             }
         }
 
@@ -77,6 +80,22 @@ public final class ProcesadorExpedientes {
             }
         }
         return coherentes;
+    }
+
+    private static List<Documento> descartarCopias(List<Documento> documentos, List<Incidencia> incidencias) {
+        List<Documento> unicos = new ArrayList<>();
+        for (Documento documento : documentos) {
+            Optional<Documento> original = unicos.stream()
+                    .filter(unico -> unico.contenido().equals(documento.contenido()))
+                    .findFirst();
+            if (original.isPresent()) {
+                incidencias.add(new Incidencia(documento.fichero(), Decision.DESCARTADO,
+                        "copia idéntica de " + original.get().fichero()));
+            } else {
+                unicos.add(documento);
+            }
+        }
+        return unicos;
     }
 
     private static Expediente crearExpediente(List<Documento> documentos) {
