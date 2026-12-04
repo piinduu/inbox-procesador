@@ -77,6 +77,6 @@ Informe generado con el `inbox/` de este repositorio: [salida/informe.md](salida
 
 - Solo se admiten NIF con formato DNI, como en los datos de ejemplo.
 - No se valida el dígito de control del MRN.
-- Una fecha válida pero equivocada no se puede detectar.
-- Solo se lee el primer nivel del inbox.
+- Se detectan fechas inexistentes o de otro año que el MRN, pero no una fecha posible y equivocada.
+- Las subcarpetas del inbox no se recorren: se reportan como descartadas.
 - No se admiten dos ejecuciones a la vez.
