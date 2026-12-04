@@ -79,7 +79,7 @@ public final class ProcesadorExpedientes {
                 coherentes.add(documento);
             } else {
                 incidencias.add(revision(documento, "NIF " + documento.nif().valor()
-                        + " distinto al del DUA del expediente: " + nifDua.valor()));
+                        + " distinto al del DUA del expediente " + documento.mrn().valor() + ": " + nifDua.valor()));
             }
         }
         return coherentes;

@@ -89,7 +89,8 @@ class ProcesadorExpedientesTest {
                 clasificacion.expedientes());
         assertEquals(
                 List.of(new Incidencia("CERTORIGEN_26ES13YWB77MXATXKP_20260615_75502037Y.txt",
-                        Decision.REVISION_MANUAL, "NIF 75502037Y distinto al del DUA del expediente: 50693756P")),
+                        Decision.REVISION_MANUAL,
+                        "NIF 75502037Y distinto al del DUA del expediente 26ESDX26CENWCZ1R5N: 50693756P")),
                 clasificacion.incidencias());
     }
 
