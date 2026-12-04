@@ -1,6 +1,8 @@
 package clasificador.proceso;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import clasificador.dominio.Decision;
 import clasificador.dominio.Documento;
@@ -43,6 +45,31 @@ class ProcesadorExpedientesTest {
                 .toList();
 
         assertEquals(List.of("26ESSD385Y6CJ6F92R", "26ESY3834NB29S6VN4", "26ESDX26CENWCZ1R5N"), mrns);
+    }
+
+    @Test
+    void indicaLosDocumentosObligatoriosQueFaltan() {
+        List<Resultado> resultados = List.of(
+                documento("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P"),
+                documento("transporte.txt", TipoDocumento.TRANSPORTE, "26ESDX26CENWCZ1R5N", "50693756P"));
+
+        Expediente expediente = ProcesadorExpedientes.procesar(resultados).expedientes().get(0);
+
+        assertFalse(expediente.completo());
+        assertEquals(List.of(TipoDocumento.FACTURA, TipoDocumento.PACKING), expediente.faltan());
+    }
+
+    @Test
+    void consideraCompletoElExpedienteConDuaFacturaYPacking() {
+        List<Resultado> resultados = List.of(
+                documento("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P"),
+                documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P"),
+                documento("packing.txt", TipoDocumento.PACKING, "26ESDX26CENWCZ1R5N", "50693756P"));
+
+        Expediente expediente = ProcesadorExpedientes.procesar(resultados).expedientes().get(0);
+
+        assertTrue(expediente.completo());
+        assertEquals(List.of(), expediente.faltan());
     }
 
     @Test
