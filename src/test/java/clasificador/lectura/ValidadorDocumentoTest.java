@@ -1,6 +1,7 @@
 package clasificador.lectura;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 import clasificador.dominio.Decision;
 import clasificador.dominio.Documento;
@@ -47,7 +48,7 @@ class ValidadorDocumentoTest {
                 .replace("MRN: 26ES13YWB77MXATXKP", "MRN:  26es13ywb77mxatxkp ")
                 .replace("NIF-CLIENTE: 75502037Y", "NIF-CLIENTE: 75502037y");
 
-        Documento documento = (Documento) ValidadorDocumento.validar(FICHERO, contenido);
+        Documento documento = assertInstanceOf(Documento.class, ValidadorDocumento.validar(FICHERO, contenido));
 
         assertEquals(TipoDocumento.FACTURA, documento.tipo());
         assertEquals(new Mrn("26ES13YWB77MXATXKP"), documento.mrn());
@@ -58,7 +59,7 @@ class ValidadorDocumentoTest {
     void conservaLaNota() {
         String contenido = VALIDO + "NOTA: RECTIFICACION: bultos corregidos\n";
 
-        Documento documento = (Documento) ValidadorDocumento.validar(FICHERO, contenido);
+        Documento documento = assertInstanceOf(Documento.class, ValidadorDocumento.validar(FICHERO, contenido));
 
         assertEquals("RECTIFICACION: bultos corregidos", documento.nota());
     }
