@@ -18,7 +18,13 @@ class TipoDocumentoTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"", "factura", " FACTURA ", "PACKINGLIST", "CMR", "FRA", "CERTIFICADO ORIGEN"})
+    @ValueSource(strings = {"CMR", "B/L", "AWB"})
+    void reconoceLosAliasDeTransporte(String texto) {
+        assertEquals(Optional.of(TipoDocumento.TRANSPORTE), TipoDocumento.desde(texto));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "factura", " FACTURA ", "PACKINGLIST", "FRA", "PLIST", "CERTIFICADO ORIGEN"})
     void rechazaTiposNoAdmitidosSinAdivinar(String texto) {
         assertTrue(TipoDocumento.desde(texto).isEmpty());
     }

@@ -14,6 +14,7 @@ import clasificador.proceso.Clasificacion;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +59,19 @@ class InformeTest {
                 | `TRANSPORTE_x.txt` | MRN con formato no válido: 26ESDX26CENWCZ1R5 | Revisión manual |
                 | `~$factura.tmp` | faltan campos obligatorios: TIPO, MRN, FECHA, NIF-CLIENTE, CLIENTE | Descartado |
                 """, Informe.generar(clasificacion));
+    }
+
+    @Test
+    void marcaLosDocumentosAusentesQueEstanEnRevision() {
+        Mrn mrn = new Mrn("26ES6YUREB0VGFKKS9");
+        Clasificacion clasificacion = new Clasificacion(
+                List.of(expediente("55464039E", "Vinos Rioja Export SA", mrn.valor(), TipoDocumento.FACTURA)),
+                List.of(new Incidencia("dua.txt", Decision.REVISION_MANUAL, "NIF con letra de control incorrecta",
+                                Optional.of(mrn), Optional.of(TipoDocumento.DUA)),
+                        new Incidencia("packing.txt", Decision.DESCARTADO, "copia idéntica de otro.txt",
+                                Optional.of(mrn), Optional.of(TipoDocumento.PACKING))));
+
+        assertTrue(Informe.generar(clasificacion).contains("| Incompleto | FACTURA | DUA (en revisión), PACKING |"));
     }
 
     @Test

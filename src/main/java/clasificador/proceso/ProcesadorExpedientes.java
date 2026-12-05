@@ -91,7 +91,7 @@ public final class ProcesadorExpedientes {
                     .filter(unico -> unico.contenido().equals(documento.contenido()))
                     .findFirst();
             if (original.isPresent()) {
-                incidencias.add(new Incidencia(documento.fichero(), Decision.DESCARTADO,
+                incidencias.add(Incidencia.de(documento, Decision.DESCARTADO,
                         "copia idéntica de " + original.get().fichero()));
             } else {
                 unicos.add(documento);
@@ -115,7 +115,7 @@ public final class ProcesadorExpedientes {
                 resueltos.add(versiones.get(0));
             } else if (originales.size() == 1 && rectificaciones.size() == 1) {
                 resueltos.add(rectificaciones.get(0));
-                incidencias.add(new Incidencia(originales.get(0).fichero(), Decision.DESCARTADO,
+                incidencias.add(Incidencia.de(originales.get(0), Decision.DESCARTADO,
                         "sustituido por la rectificación " + rectificaciones.get(0).fichero()));
             } else {
                 for (Documento version : versiones) {
@@ -135,7 +135,7 @@ public final class ProcesadorExpedientes {
     private static void avisarFechasDeOtroAnio(List<Documento> documentos, List<Incidencia> incidencias) {
         for (Documento documento : documentos) {
             if (documento.fecha().getYear() != documento.mrn().anio()) {
-                incidencias.add(new Incidencia(documento.fichero(), Decision.ARCHIVADO,
+                incidencias.add(Incidencia.de(documento, Decision.ARCHIVADO,
                         "fecha " + documento.fecha() + " de un año distinto al del MRN: " + documento.mrn().anio()));
             }
         }
@@ -147,6 +147,6 @@ public final class ProcesadorExpedientes {
     }
 
     private static Incidencia revision(Documento documento, String motivo) {
-        return new Incidencia(documento.fichero(), Decision.REVISION_MANUAL, motivo);
+        return Incidencia.de(documento, Decision.REVISION_MANUAL, motivo);
     }
 }
