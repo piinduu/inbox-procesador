@@ -46,7 +46,7 @@ public final class Informe {
             String ausentes = expediente.completo()
                     ? "—"
                     : expediente.faltan().stream().map(TipoDocumento::name).collect(Collectors.joining(", "));
-            texto.append("| ").append(expediente.cliente())
+            texto.append("| ").append(celda(expediente.cliente()))
                     .append(" | ").append(nif)
                     .append(" | [").append(mrn).append("](archivo/").append(nif).append('/').append(mrn).append("/)")
                     .append(" | ").append(expediente.completo() ? "Completo" : "Incompleto")
@@ -59,12 +59,16 @@ public final class Informe {
         texto.append("| Fichero | Problema | Decisión |\n");
         texto.append("|---|---|---|\n");
         for (Incidencia incidencia : incidencias) {
-            texto.append("| `").append(incidencia.fichero()).append('`')
-                    .append(" | ").append(incidencia.motivo())
+            texto.append("| `").append(celda(incidencia.fichero())).append('`')
+                    .append(" | ").append(celda(incidencia.motivo()))
                     .append(" | ").append(etiqueta(incidencia.decision()))
                     .append(" |\n");
         }
         return texto.toString();
+    }
+
+    private static String celda(String texto) {
+        return texto.replace("|", "\\|");
     }
 
     private static String etiqueta(Decision decision) {

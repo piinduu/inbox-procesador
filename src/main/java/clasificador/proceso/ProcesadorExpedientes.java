@@ -8,6 +8,7 @@ import clasificador.dominio.Nif;
 import clasificador.dominio.Resultado;
 import clasificador.dominio.TipoDocumento;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -39,9 +40,12 @@ public final class ProcesadorExpedientes {
 
         List<Expediente> expedientes = new ArrayList<>();
         for (List<Documento> delMrn : porMrn.values()) {
-            List<Documento> coherentes = comprobarNif(delMrn, incidencias);
-            List<Documento> sinCopias = descartarCopias(coherentes, incidencias);
-            List<Documento> archivables = resolverVersiones(sinCopias, incidencias);
+            Map<Boolean, List<Documento>> porEsDua = delMrn.stream()
+                    .collect(Collectors.partitioningBy(documento -> documento.tipo() == TipoDocumento.DUA));
+            List<Documento> dua = resolverVersiones(descartarCopias(porEsDua.get(true), incidencias), incidencias);
+            List<Documento> coherentes = comprobarNif(dua, porEsDua.get(false), incidencias);
+            List<Documento> archivables = new ArrayList<>(dua);
+            archivables.addAll(resolverVersiones(descartarCopias(coherentes, incidencias), incidencias));
             if (!archivables.isEmpty()) {
                 avisarFechasDeOtroAnio(archivables, incidencias);
                 expedientes.add(crearExpediente(archivables));
@@ -54,17 +58,12 @@ public final class ProcesadorExpedientes {
         return new Clasificacion(List.copyOf(expedientes), List.copyOf(incidencias));
     }
 
-    private static List<Documento> comprobarNif(List<Documento> documentos, List<Incidencia> incidencias) {
-        if (documentos.stream().map(Documento::nif).distinct().count() == 1) {
-            return documentos;
-        }
-
-        List<Nif> nifsDua = documentos.stream()
-                .filter(documento -> documento.tipo() == TipoDocumento.DUA)
-                .map(Documento::nif)
-                .distinct()
-                .toList();
-        if (nifsDua.size() != 1) {
+    private static List<Documento> comprobarNif(List<Documento> dua, List<Documento> documentos,
+            List<Incidencia> incidencias) {
+        if (dua.isEmpty()) {
+            if (documentos.stream().map(Documento::nif).distinct().count() <= 1) {
+                return documentos;
+            }
             for (Documento documento : documentos) {
                 incidencias.add(revision(documento,
                         "NIF distintos en el expediente y sin un único DUA que indique el cliente"));
@@ -72,7 +71,7 @@ public final class ProcesadorExpedientes {
             return List.of();
         }
 
-        Nif nifDua = nifsDua.get(0);
+        Nif nifDua = dua.get(0).nif();
         List<Documento> coherentes = new ArrayList<>();
         for (Documento documento : documentos) {
             if (documento.nif().equals(nifDua)) {
@@ -108,8 +107,7 @@ public final class ProcesadorExpedientes {
         List<Documento> resueltos = new ArrayList<>();
         for (List<Documento> versiones : porTipo.values()) {
             Map<Boolean, List<Documento>> porNota = versiones.stream()
-                    .collect(Collectors.partitioningBy(
-                            version -> version.nota().toUpperCase(Locale.ROOT).startsWith("RECTIFICACION")));
+                    .collect(Collectors.partitioningBy(ProcesadorExpedientes::esRectificacion));
             List<Documento> rectificaciones = porNota.get(true);
             List<Documento> originales = porNota.get(false);
 
@@ -127,6 +125,11 @@ public final class ProcesadorExpedientes {
             }
         }
         return resueltos;
+    }
+
+    private static boolean esRectificacion(Documento documento) {
+        String sinTildes = Normalizer.normalize(documento.nota(), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return sinTildes.toUpperCase(Locale.ROOT).startsWith("RECTIFICACION");
     }
 
     private static void avisarFechasDeOtroAnio(List<Documento> documentos, List<Incidencia> incidencias) {

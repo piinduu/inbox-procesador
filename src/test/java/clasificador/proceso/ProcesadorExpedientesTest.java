@@ -17,6 +17,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class ProcesadorExpedientesTest {
 
@@ -111,17 +113,38 @@ class ProcesadorExpedientesTest {
     }
 
     @Test
-    void mandaARevisionTodoElExpedienteSiLosDuaTienenNifDistintos() {
+    void mandaARevisionLosDuaDistintosYArchivaElRestoSiSusNifCoinciden() {
+        Documento factura = documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P");
         List<Resultado> resultados = List.of(
                 documento("dua_a.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P"),
                 documento("dua_b.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "75502037Y"),
-                documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P"));
+                factura);
 
         Clasificacion clasificacion = ProcesadorExpedientes.procesar(resultados);
 
-        assertEquals(List.of(), clasificacion.expedientes());
-        assertEquals(List.of("dua_a.txt", "dua_b.txt", "factura.txt"),
+        assertEquals(List.of(factura), clasificacion.expedientes().get(0).documentos());
+        assertEquals(List.of("dua_a.txt", "dua_b.txt"),
                 clasificacion.incidencias().stream().map(Incidencia::fichero).toList());
+    }
+
+    @Test
+    void archivaLaRectificacionDelDuaQueCorrigeElNif() {
+        Documento original = documento("dua.txt", TipoDocumento.DUA, "26ES1XMXPFFDZN97KD", "50693756P");
+        Documento rectificado = new Documento("dua (1).txt", TipoDocumento.DUA, original.mrn(),
+                new Nif("12898185S"), "Cliente 12898185S", original.fecha(), "RECTIFICACION: NIF corregido",
+                "contenido de dua (1).txt");
+        Documento factura = documento("factura.txt", TipoDocumento.FACTURA, "26ES1XMXPFFDZN97KD", "12898185S");
+        Documento packing = documento("packing.txt", TipoDocumento.PACKING, "26ES1XMXPFFDZN97KD", "12898185S");
+
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, rectificado, factura, packing));
+
+        assertEquals(
+                List.of(new Expediente(new Nif("12898185S"), "Cliente 12898185S", new Mrn("26ES1XMXPFFDZN97KD"),
+                        List.of(rectificado, factura, packing))),
+                clasificacion.expedientes());
+        assertEquals(
+                List.of(new Incidencia("dua.txt", Decision.DESCARTADO, "sustituido por la rectificación dua (1).txt")),
+                clasificacion.incidencias());
     }
 
     @Test
@@ -173,11 +196,12 @@ class ProcesadorExpedientesTest {
                 clasificacion.incidencias());
     }
 
-    @Test
-    void reconoceLaRectificacionSinDistinguirMayusculas() {
+    @ParameterizedTest
+    @ValueSource(strings = {"Rectificacion: bultos corregidos", "RECTIFICACIÓN: bultos corregidos"})
+    void reconoceLaRectificacionSinDistinguirMayusculasNiTildes(String nota) {
         Documento original = documento("factura.txt", TipoDocumento.FACTURA, "26ESSD385Y6CJ6F92R", "46490500W");
         Documento rectificado = new Documento("factura (1).txt", original.tipo(), original.mrn(), original.nif(),
-                original.cliente(), original.fecha(), "Rectificacion: bultos corregidos", "otro contenido");
+                original.cliente(), original.fecha(), nota, "otro contenido");
 
         Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, rectificado));
 
