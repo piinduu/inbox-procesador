@@ -59,24 +59,33 @@ Informe generado con el `inbox/` de este repositorio: [salida/informe.md](salida
 
 ## Decisiones
 
-- Se clasifica por el contenido, porque los nombres de fichero no son fiables.
-- Un fichero sin los campos obligatorios no es un documento y se descarta.
-- Un tipo desconocido, un MRN mal formado o un NIF con letra incorrecta van a revisión manual.
-- El cliente se identifica por su NIF; el nombre solo se muestra en el informe.
-- Si los NIF de un expediente no coinciden, manda el del DUA.
-- Un expediente está completo con DUA, FACTURA y PACKING.
+- Se clasifica por el contenido, porque los nombres de fichero usan alias y a veces mienten.
+- Un fichero sin ningún campo obligatorio no es un documento y se descarta.
+- Un documento con datos que faltan o no son válidos va a revisión manual: tipo desconocido,
+  MRN mal formado, NIF no válido, fecha inexistente o algún campo vacío.
+- CMR, B/L y AWB se archivan como TRANSPORTE, porque el enunciado los define así.
+- El cliente se identifica por su NIF, que es único; el nombre solo se muestra en el informe.
+- Si los NIF de un expediente no coinciden, manda el del DUA, porque el MRN es su declaración.
+- Sin un DUA que sirva de referencia y con NIF distintos, todo el expediente va a revisión.
+- Un expediente está completo con DUA, FACTURA y PACKING, como pide el enunciado.
+- Un documento obligatorio que está en revisión sale como ausente "(en revisión)",
+  para que no se pida al cliente algo que ya se tiene.
 - Las copias idénticas se descartan y una rectificación sustituye a su original.
-- Una fecha de otro año que el MRN se archiva con un aviso.
-- Cada incidencia acaba en *Archivado*, *Revisión manual* o *Descartado*.
-- La salida se regenera entera y solo se borra si la creó el clasificador.
-- El resultado es idéntico en cualquier sistema y en cada ejecución.
+- Dos versiones distintas sin una rectificación clara van a revisión, para no elegir al azar.
+- Una fecha de un año distinto al del MRN se archiva con aviso, porque puede ser legítima
+  (una factura de diciembre para un DUA de enero).
+- Cada incidencia acaba en *Archivado*, *Revisión manual* o *Descartado*; el inbox no se toca.
+- La salida se genera en `salida.tmp` y la anterior solo se borra si la creó el clasificador,
+  para no perder la salida si algo falla ni borrar carpetas ajenas.
+- El resultado es idéntico en cualquier sistema y en cada ejecución: orden fijo,
+  UTF-8, saltos de línea `\n` y sin fechas de ejecución.
 - Las reglas no tocan el disco, así que se prueban sin ficheros.
-- Sin más dependencias que JUnit.
+- Sin más dependencias que JUnit, porque la librería estándar basta para leer y copiar texto.
 
 ## Suposiciones y límites
 
 - Solo se admiten NIF con formato DNI, como en los datos de ejemplo.
-- No se valida el dígito de control del MRN.
-- Se detectan fechas inexistentes o de otro año que el MRN, pero no una fecha posible y equivocada.
-- Las subcarpetas del inbox no se recorren: se reportan como descartadas.
-- No se admiten dos ejecuciones a la vez.
+- No se valida el dígito de control del MRN, porque los datos de ejemplo no lo cumplen.
+- Se detectan fechas inexistentes o de otro año, pero no una fecha posible y equivocada.
+- Una copia solo es idéntica si coincide byte a byte: con otros saltos de línea va a revisión.
+- Las subcarpetas del inbox no se recorren y no se admiten dos ejecuciones a la vez.
