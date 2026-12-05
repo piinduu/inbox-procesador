@@ -5,6 +5,7 @@ import clasificador.dominio.Incidencia;
 import clasificador.dominio.Resultado;
 
 import java.io.IOException;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,8 +39,10 @@ public final class LectorInbox {
         }
         try {
             return ValidadorDocumento.validar(nombre, Files.readString(fichero, StandardCharsets.UTF_8));
-        } catch (IOException e) {
+        } catch (CharacterCodingException e) {
             return new Incidencia(nombre, Decision.DESCARTADO, "no se puede leer como texto UTF-8");
+        } catch (IOException e) {
+            return new Incidencia(nombre, Decision.DESCARTADO, "no se puede abrir el fichero");
         }
     }
 }

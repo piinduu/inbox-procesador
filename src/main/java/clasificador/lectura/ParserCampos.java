@@ -5,12 +5,15 @@ import java.util.Map;
 
 public final class ParserCampos {
 
+    private static final String BOM = "\uFEFF";
+
     private ParserCampos() {
     }
 
     public static Map<String, String> parsear(String contenido) {
+        String texto = contenido.startsWith(BOM) ? contenido.substring(BOM.length()) : contenido;
         Map<String, String> campos = new HashMap<>();
-        contenido.lines()
+        texto.lines()
                 .filter(linea -> !linea.startsWith("==="))
                 .filter(linea -> linea.contains(":"))
                 .forEach(linea -> {

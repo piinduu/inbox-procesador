@@ -31,6 +31,13 @@ class ParserCamposTest {
     }
 
     @Test
+    void ignoraLaMarcaBomDelPrincipio() {
+        assertEquals(
+                Map.of("TIPO", "DUA", "MRN", "26ES13YWB77MXATXKP"),
+                ParserCampos.parsear("\uFEFFTIPO: DUA\nMRN: 26ES13YWB77MXATXKP\n"));
+    }
+
+    @Test
     void conservaLosDosPuntosQueHayDentroDelValor() {
         assertEquals(
                 Map.of("NOTA", "RECTIFICACION: bultos corregidos"),

@@ -23,8 +23,8 @@ public final class EscritorSalida {
         Path origen = inbox.toAbsolutePath().normalize();
         Path destino = salida.toAbsolutePath().normalize();
         Path temporal = destino.resolveSibling(destino.getFileName() + ".tmp");
-        if (destino.startsWith(origen) || origen.startsWith(destino)) {
-            throw new IllegalArgumentException(
+        if (solapan(origen, destino) || solapan(origen, temporal)) {
+            throw new SalidaNoValidaException(
                     "la salida y el inbox no pueden coincidir ni estar uno dentro del otro: " + destino);
         }
         comprobarQueEsDelClasificador(destino);
@@ -42,9 +42,13 @@ public final class EscritorSalida {
         Files.move(temporal, destino);
     }
 
+    private static boolean solapan(Path una, Path otra) {
+        return una.startsWith(otra) || otra.startsWith(una);
+    }
+
     private static void comprobarQueEsDelClasificador(Path directorio) throws IOException {
         if (Files.exists(directorio) && !Files.exists(directorio.resolve(MARCADOR)) && !estaVacio(directorio)) {
-            throw new IllegalArgumentException(
+            throw new SalidaNoValidaException(
                     "el directorio no está vacío y no lo ha generado el clasificador: " + directorio);
         }
     }

@@ -151,7 +151,7 @@ class EscritorSalidaTest {
         Files.writeString(ajeno, "no es del clasificador", StandardCharsets.UTF_8);
         Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(SalidaNoValidaException.class,
                 () -> EscritorSalida.escribir(clasificacion(dua), inbox, salida));
 
         assertEquals(Set.of("importante.txt"), ficheros(salida).keySet());
@@ -164,7 +164,7 @@ class EscritorSalidaTest {
         Files.writeString(ajeno, "no es del clasificador", StandardCharsets.UTF_8);
         Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(SalidaNoValidaException.class,
                 () -> EscritorSalida.escribir(clasificacion(dua), inbox, salida));
 
         assertTrue(Files.exists(ajeno));
@@ -175,7 +175,7 @@ class EscritorSalidaTest {
     void abortaSiLaSalidaEstaDentroDelInbox() throws IOException {
         Documento dua = documentoEnInbox("dua.txt", TipoDocumento.DUA, "26ESDX26CENWCZ1R5N", "50693756P");
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(SalidaNoValidaException.class,
                 () -> EscritorSalida.escribir(clasificacion(dua), inbox, inbox.resolve("salida")));
 
         assertEquals(Set.of("dua.txt"), ficheros(inbox).keySet());
@@ -190,10 +190,24 @@ class EscritorSalidaTest {
         Documento dua = new Documento("dua.txt", TipoDocumento.DUA, new Mrn("26ESDX26CENWCZ1R5N"),
                 new Nif("50693756P"), "Cliente", LocalDate.of(2026, 1, 15), "", "TIPO: DUA");
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(SalidaNoValidaException.class,
                 () -> EscritorSalida.escribir(clasificacion(dua), inboxDentro, salida));
 
         assertEquals(Set.of(".clasificador", "inbox/dua.txt"), ficheros(salida).keySet());
+    }
+
+    @Test
+    void abortaSinTocarNadaSiElInboxEsElSalidaTmp() throws IOException {
+        Path inboxTemporal = Files.createDirectory(directorio.resolve("salida.tmp"));
+        Files.createFile(inboxTemporal.resolve(".clasificador"));
+        Files.writeString(inboxTemporal.resolve("dua.txt"), "TIPO: DUA", StandardCharsets.UTF_8);
+        Documento dua = new Documento("dua.txt", TipoDocumento.DUA, new Mrn("26ESDX26CENWCZ1R5N"),
+                new Nif("50693756P"), "Cliente", LocalDate.of(2026, 1, 15), "", "TIPO: DUA");
+
+        assertThrows(SalidaNoValidaException.class,
+                () -> EscritorSalida.escribir(clasificacion(dua), inboxTemporal, salida));
+
+        assertEquals(Set.of(".clasificador", "dua.txt"), ficheros(inboxTemporal).keySet());
     }
 
     @Test

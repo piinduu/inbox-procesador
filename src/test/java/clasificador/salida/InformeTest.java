@@ -1,6 +1,7 @@
 package clasificador.salida;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import clasificador.dominio.Decision;
 import clasificador.dominio.Documento;
@@ -57,6 +58,18 @@ class InformeTest {
                 | `TRANSPORTE_x.txt` | MRN con formato no válido: 26ESDX26CENWCZ1R5 | Revisión manual |
                 | `~$factura.tmp` | faltan campos obligatorios: TIPO, MRN, FECHA, NIF-CLIENTE, CLIENTE | Descartado |
                 """, Informe.generar(clasificacion));
+    }
+
+    @Test
+    void escapaLasBarrasVerticalesDeLasCeldas() {
+        Clasificacion clasificacion = new Clasificacion(
+                List.of(expediente("46490500W", "Frutas | Levante", "26ESY3834NB29S6VN4", TipoDocumento.DUA)),
+                List.of(new Incidencia("a|b.txt", Decision.REVISION_MANUAL, "tipo no admitido: A|B")));
+
+        String informe = Informe.generar(clasificacion);
+
+        assertTrue(informe.contains("| Frutas \\| Levante | 46490500W |"));
+        assertTrue(informe.contains("| `a\\|b.txt` | tipo no admitido: A\\|B | Revisión manual |"));
     }
 
     private static Expediente expediente(String nif, String cliente, String mrn, TipoDocumento... tipos) {
