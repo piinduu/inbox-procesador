@@ -90,25 +90,23 @@ class ProcesadorExpedientesTest {
                         List.of(dua, certorigen))),
                 clasificacion.expedientes());
         assertEquals(
-                List.of(new Incidencia("CERTORIGEN_26ES13YWB77MXATXKP_20260615_75502037Y.txt",
-                        Decision.REVISION_MANUAL,
+                List.of(Incidencia.de(ajeno, Decision.REVISION_MANUAL,
                         "NIF 75502037Y distinto al del DUA del expediente 26ESDX26CENWCZ1R5N: 50693756P")),
                 clasificacion.incidencias());
     }
 
     @Test
     void mandaARevisionTodoElExpedienteSiHayNifDistintosYNoHayDua() {
-        List<Resultado> resultados = List.of(
-                documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P"),
-                documento("packing.txt", TipoDocumento.PACKING, "26ESDX26CENWCZ1R5N", "75502037Y"));
+        Documento factura = documento("factura.txt", TipoDocumento.FACTURA, "26ESDX26CENWCZ1R5N", "50693756P");
+        Documento packing = documento("packing.txt", TipoDocumento.PACKING, "26ESDX26CENWCZ1R5N", "75502037Y");
 
-        Clasificacion clasificacion = ProcesadorExpedientes.procesar(resultados);
+        Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(factura, packing));
 
         String motivo = "NIF distintos en el expediente y sin un único DUA que indique el cliente";
         assertEquals(List.of(), clasificacion.expedientes());
         assertEquals(
-                List.of(new Incidencia("factura.txt", Decision.REVISION_MANUAL, motivo),
-                        new Incidencia("packing.txt", Decision.REVISION_MANUAL, motivo)),
+                List.of(Incidencia.de(factura, Decision.REVISION_MANUAL, motivo),
+                        Incidencia.de(packing, Decision.REVISION_MANUAL, motivo)),
                 clasificacion.incidencias());
     }
 
@@ -143,7 +141,7 @@ class ProcesadorExpedientesTest {
                         List.of(rectificado, factura, packing))),
                 clasificacion.expedientes());
         assertEquals(
-                List.of(new Incidencia("dua.txt", Decision.DESCARTADO, "sustituido por la rectificación dua (1).txt")),
+                List.of(Incidencia.de(original, Decision.DESCARTADO, "sustituido por la rectificación dua (1).txt")),
                 clasificacion.incidencias());
     }
 
@@ -157,8 +155,7 @@ class ProcesadorExpedientesTest {
 
         assertEquals(List.of(original), clasificacion.expedientes().get(0).documentos());
         assertEquals(
-                List.of(new Incidencia("PACKING_26ESDX26CENWCZ1R5N_20260507_50693756P_copia.txt",
-                        Decision.DESCARTADO,
+                List.of(Incidencia.de(copia, Decision.DESCARTADO,
                         "copia idéntica de PACKING_26ESDX26CENWCZ1R5N_20260507_50693756P.txt")),
                 clasificacion.incidencias());
     }
@@ -173,7 +170,7 @@ class ProcesadorExpedientesTest {
 
         assertEquals(List.of(rectificado), clasificacion.expedientes().get(0).documentos());
         assertEquals(
-                List.of(new Incidencia("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt", Decision.DESCARTADO,
+                List.of(Incidencia.de(original, Decision.DESCARTADO,
                         "sustituido por la rectificación DUA_26ES1XMXPFFDZN97KD_20260521_12898185S (1).txt")),
                 clasificacion.incidencias());
     }
@@ -189,9 +186,9 @@ class ProcesadorExpedientesTest {
 
         assertEquals(List.of(rectificado), clasificacion.expedientes().get(0).documentos());
         assertEquals(
-                List.of(new Incidencia("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt", Decision.DESCARTADO,
+                List.of(Incidencia.de(original, Decision.DESCARTADO,
                                 "sustituido por la rectificación DUA_26ES1XMXPFFDZN97KD_20260521_12898185S (1).txt"),
-                        new Incidencia("DUA_26ES1XMXPFFDZN97KD_20260521_12898185S_copia.txt", Decision.DESCARTADO,
+                        Incidencia.de(copia, Decision.DESCARTADO,
                                 "copia idéntica de DUA_26ES1XMXPFFDZN97KD_20260521_12898185S.txt")),
                 clasificacion.incidencias());
     }
@@ -219,8 +216,8 @@ class ProcesadorExpedientesTest {
         String motivo = "versiones distintas de FACTURA que no son un original y su rectificación";
         assertEquals(List.of(dua), clasificacion.expedientes().get(0).documentos());
         assertEquals(
-                List.of(new Incidencia("factura_a.txt", Decision.REVISION_MANUAL, motivo),
-                        new Incidencia("factura_b.txt", Decision.REVISION_MANUAL, motivo)),
+                List.of(Incidencia.de(facturaA, Decision.REVISION_MANUAL, motivo),
+                        Incidencia.de(facturaB, Decision.REVISION_MANUAL, motivo)),
                 clasificacion.incidencias());
     }
 
@@ -260,7 +257,7 @@ class ProcesadorExpedientesTest {
 
         assertEquals(List.of(transporte), clasificacion.expedientes().get(0).documentos());
         assertEquals(
-                List.of(new Incidencia("TRANSPORTE_26ES26FUALY9PLRV38_20270115_55464039E.txt", Decision.ARCHIVADO,
+                List.of(Incidencia.de(transporte, Decision.ARCHIVADO,
                         "fecha 2027-01-15 de un año distinto al del MRN: 2026")),
                 clasificacion.incidencias());
     }
@@ -275,9 +272,9 @@ class ProcesadorExpedientesTest {
         Clasificacion clasificacion = ProcesadorExpedientes.procesar(List.of(original, copia));
 
         assertEquals(
-                List.of(new Incidencia("transporte.txt", Decision.ARCHIVADO,
+                List.of(Incidencia.de(original, Decision.ARCHIVADO,
                                 "fecha 2027-01-15 de un año distinto al del MRN: 2026"),
-                        new Incidencia("transporte_copia.txt", Decision.DESCARTADO,
+                        Incidencia.de(copia, Decision.DESCARTADO,
                                 "copia idéntica de transporte.txt")),
                 clasificacion.incidencias());
     }

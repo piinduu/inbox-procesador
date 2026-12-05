@@ -10,6 +10,7 @@ import clasificador.proceso.Clasificacion;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 public final class Informe {
@@ -45,7 +46,11 @@ public final class Informe {
                     .collect(Collectors.joining(", "));
             String ausentes = expediente.completo()
                     ? "—"
-                    : expediente.faltan().stream().map(TipoDocumento::name).collect(Collectors.joining(", "));
+                    : expediente.faltan().stream()
+                            .map(tipo -> enRevision(expediente, tipo, incidencias)
+                                    ? tipo.name() + " (en revisión)"
+                                    : tipo.name())
+                            .collect(Collectors.joining(", "));
             texto.append("| ").append(celda(expediente.cliente()))
                     .append(" | ").append(nif)
                     .append(" | [").append(mrn).append("](archivo/").append(nif).append('/').append(mrn).append("/)")
@@ -65,6 +70,12 @@ public final class Informe {
                     .append(" |\n");
         }
         return texto.toString();
+    }
+
+    private static boolean enRevision(Expediente expediente, TipoDocumento tipo, List<Incidencia> incidencias) {
+        return incidencias.stream().anyMatch(incidencia -> incidencia.decision() == Decision.REVISION_MANUAL
+                && incidencia.mrn().equals(Optional.of(expediente.mrn()))
+                && incidencia.tipo().equals(Optional.of(tipo)));
     }
 
     private static String celda(String texto) {

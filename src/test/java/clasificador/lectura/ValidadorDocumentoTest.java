@@ -11,6 +11,7 @@ import clasificador.dominio.Nif;
 import clasificador.dominio.TipoDocumento;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,18 +74,20 @@ class ValidadorDocumentoTest {
                 ValidadorDocumento.validar(FICHERO, contenido));
     }
 
-    @Test
-    void cuentaUnValorVacioComoAusente() {
-        String contenido = VALIDO.replace("FECHA: 2026-06-15", "FECHA:");
+    @ParameterizedTest
+    @ValueSource(strings = {"FECHA:", ""})
+    void mandaARevisionElDocumentoSinFechaOConLaFechaVacia(String fecha) {
+        String contenido = VALIDO.replace("FECHA: 2026-06-15", fecha);
 
         assertEquals(
-                new Incidencia(FICHERO, Decision.DESCARTADO, "faltan campos obligatorios: FECHA"),
+                new Incidencia(FICHERO, Decision.REVISION_MANUAL, "faltan campos obligatorios: FECHA",
+                        Optional.of(new Mrn("26ES13YWB77MXATXKP")), Optional.of(TipoDocumento.FACTURA)),
                 ValidadorDocumento.validar(FICHERO, contenido));
     }
 
     @ParameterizedTest(name = "{2}")
     @CsvSource(delimiter = '|', value = {
-            "TIPO: FACTURA | TIPO: CMR | tipo no admitido: CMR",
+            "TIPO: FACTURA | TIPO: ALBARAN | tipo no admitido: ALBARAN",
             "MRN: 26ES13YWB77MXATXKP | MRN: 26ESDX26CENWCZ1R5 | MRN con formato no válido: 26ESDX26CENWCZ1R5",
             "NIF-CLIENTE: 75502037Y | NIF-CLIENTE: 7550203Y | NIF con formato no válido: 7550203Y",
             "NIF-CLIENTE: 75502037Y | NIF-CLIENTE: 75502037D | NIF con letra de control incorrecta: 75502037D",
@@ -94,19 +97,31 @@ class ValidadorDocumentoTest {
     void mandaARevisionManualElCampoNoValido(String original, String cambiado, String motivo) {
         String contenido = VALIDO.replace(original, cambiado);
 
-        assertEquals(
-                new Incidencia(FICHERO, Decision.REVISION_MANUAL, motivo),
-                ValidadorDocumento.validar(FICHERO, contenido));
+        Incidencia incidencia = assertInstanceOf(Incidencia.class, ValidadorDocumento.validar(FICHERO, contenido));
+
+        assertEquals(Decision.REVISION_MANUAL, incidencia.decision());
+        assertEquals(motivo, incidencia.motivo());
+    }
+
+    @Test
+    void guardaElMrnYElTipoDeLaIncidenciaSiSonValidos() {
+        String contenido = VALIDO.replace("NIF-CLIENTE: 75502037Y", "NIF-CLIENTE: 75502037D");
+
+        Incidencia incidencia = assertInstanceOf(Incidencia.class, ValidadorDocumento.validar(FICHERO, contenido));
+
+        assertEquals(Optional.of(new Mrn("26ES13YWB77MXATXKP")), incidencia.mrn());
+        assertEquals(Optional.of(TipoDocumento.FACTURA), incidencia.tipo());
     }
 
     @Test
     void reportaSoloLaPrimeraReglaQueFalla() {
         String contenido = VALIDO
-                .replace("TIPO: FACTURA", "TIPO: CMR")
+                .replace("TIPO: FACTURA", "TIPO: ALBARAN")
                 .replace("NIF-CLIENTE: 75502037Y", "NIF-CLIENTE: 75502037D");
 
         assertEquals(
-                new Incidencia(FICHERO, Decision.REVISION_MANUAL, "tipo no admitido: CMR"),
+                new Incidencia(FICHERO, Decision.REVISION_MANUAL, "tipo no admitido: ALBARAN",
+                        Optional.of(new Mrn("26ES13YWB77MXATXKP")), Optional.empty()),
                 ValidadorDocumento.validar(FICHERO, contenido));
     }
 }
